@@ -31,13 +31,16 @@ test('cinco lotes permanecen vinculados a la consulta ejecutada', async ({ analy
     await expect.poll(() => select.locator('option').count()).toBeGreaterThan(i + 1);
     ids.push(...await select.selectOption({ index: i + 1 }));
   }
+  const depth = analystPage.getByLabel('Máximo de niveles');
+  await depth.fill('10');
+  const executedDepth = await depth.inputValue();
   const response = analystPage.waitForResponse(r => r.url().endsWith('/traceability/common-origins') && r.request().method() === 'POST');
   await analystPage.getByRole('button', { name: 'Consultar' }).click();
   const executed = await response;
   expect(executed.ok()).toBeTruthy();
   expect(executed.request().postDataJSON().lotIds).toEqual(ids);
   await expect(analystPage.getByRole('heading', { name: 'Resultados' })).toBeVisible();
-  await analystPage.getByLabel('Máximo de niveles').fill('3');
+  await depth.fill('3');
   await expect(analystPage.getByText('Selección modificada.', { exact: false })).toBeVisible();
-  await expect(analystPage.getByText('máximo 10 niveles', { exact: false })).toBeVisible();
+  await expect(analystPage.getByText(`máximo ${executedDepth} niveles`, { exact: false })).toBeVisible();
 });
