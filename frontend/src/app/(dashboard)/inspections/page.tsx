@@ -1,7 +1,6 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { ClipboardCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { LotLabel } from '../../../components/lot-label';
 import {
@@ -86,10 +85,7 @@ export default function InspectionsPage() {
 
   return (
     <>
-      <PageHeader title="Inspecciones" description="Evidencia, hallazgos y punto de entrada del análisis."
-        actions={<button className="button button-primary" disabled={!selectionReady} onClick={analyze}>
-          <ClipboardCheck size={14} aria-hidden /> Analizar antecedentes comunes
-        </button>} />
+      <PageHeader title="Inspecciones" description="Evidencia, hallazgos y punto de entrada del análisis." />
       <div className="workspace">
         <div className="workspace-main">
           <Panel title="Perfil de calidad" tight>
@@ -114,13 +110,13 @@ export default function InspectionsPage() {
             </select>}>
             <div className="selection-actions">
               <span data-muted>Selecciona de 2 a 5 lotes no conformes para analizar antecedentes comunes.</span>
-              <span data-numeric>{selected.size}/5</span>
+              <span aria-live="polite">{selected.size} de 5 lotes seleccionados</span>
               <button className="button" disabled={!selectionReady} onClick={analyze}>Analizar selección</button>
             </div>
             <DataTable columns={[
               { key: 'select', label: '', srLabel: 'Seleccionar', render: (row) =>
                 <input type="checkbox" aria-label={`Seleccionar lote ${row.lotId}`}
-                  checked={selected.has(row.lotId)} disabled={row.result === 'CONFORME'}
+                  checked={selected.has(row.lotId)} disabled={row.result === 'CONFORME' || (!selected.has(row.lotId) && selected.size >= 5)}
                   onChange={() => toggle(row.lotId)} /> },
               { key: 'code', label: 'Inspección' },
               { key: 'lotId', label: 'Lote', render: (row) => <LotLabel lotId={row.lotId} /> },

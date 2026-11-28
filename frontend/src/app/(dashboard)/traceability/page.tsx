@@ -1,30 +1,36 @@
 'use client';
 
-import { GitBranch, Network, Search } from 'lucide-react';
+import Link from 'next/link';
+import { LotSelect } from '../../../components/lot-select';
+import { GitBranch, Search } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
-  DataTable, ErrorState, LoadingState, PageHeader, Panel, StatusBadge,
+  DataTable, ErrorState, PageHeader, Panel, StatusBadge,
 } from '../../../components/ui';
 import { GraphViewer, type GraphNode } from '../../../components/graph-viewer';
-import { useApiMutation, useApiResponse } from '../../../hooks/use-api';
+import { useApiMutation } from '../../../hooks/use-api';
 import { statusLabel } from '../../../lib/labels';
-import type { Lot, TraceResult } from '../../../lib/types';
+import type { TraceResult } from '../../../lib/types';
 
 type Mode = 'FORWARD' | 'BACKWARD' | 'GENEALOGY' | 'COMMON_ORIGINS' | 'PATHS';
 const MODES: { value: Mode; label: string }[] = [
-  { value: 'FORWARD', label: 'Adelante' }, { value: 'BACKWARD', label: 'Atrás' },
-  { value: 'GENEALOGY', label: 'Genealogía' }, { value: 'COMMON_ORIGINS', label: 'Comunes' },
-  { value: 'PATHS', label: 'Caminos' },
+  { value: 'FORWARD', label: 'Ver derivados' }, { value: 'BACKWARD', label: 'Ver antecedentes' },
+  { value: 'GENEALOGY', label: 'Antecedentes y derivados' }, { value: 'COMMON_ORIGINS', label: 'Buscar orígenes comunes' },
+  { value: 'PATHS', label: 'Ver conexión' },
 ];
 
 export default function TraceabilityPage() {
-  const lots = useApiResponse<Lot[]>('/lots?limit=100');
+  const [extra, setExtra] = useState<string[]>([]);
   const run = useApiMutation<TraceResult>();
   const [mode, setMode] = useState<Mode>('FORWARD');
   const [root, setRoot] = useState('');
   const [target, setTarget] = useState('');
   const [depth, setDepth] = useState(10);
   const [result, setResult] = useState<TraceResult | null>(null);
+  const [executed, setExecuted] = useState<{ ids: string[]; mode: Mode; depth: number } | null>(null);
+  const ids = mode === 'COMMON_ORIGINS' ? [root, target, ...extra] : mode === 'PATHS' ? [root, target] : [root];
+  const valid = ids.every(Boolean) && new Set(ids).size === ids.length;
+  const changed = executed && (mode !== executed.mode || depth !== executed.depth || ids.join() !== executed.ids.join());
   const [error, setError] = useState<unknown>(null);
   const [selected, setSelected] = useState<GraphNode | null>(null);
 
@@ -34,13 +40,15 @@ export default function TraceabilityPage() {
     if (requested && MODES.some((item) => item.value === requested)) {
       setMode(requested as Mode);
     }
-    const identifiers = (params.get('lotIds') ?? '').split(',').filter(Boolean).slice(0, 2);
+    const identifiers = (params.get('lotIds') ?? '').split(',').filter(Boolean).slice(0, 5);
+    setExtra(identifiers.slice(2));
     if (identifiers.length > 0) setRoot(identifiers[0]);
     if (identifiers.length > 1) setTarget(identifiers[1]);
   }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!valid) return;
     setError(null);
     try {
       const query = `?maxDepth=${depth}`;
@@ -48,81 +56,76 @@ export default function TraceabilityPage() {
         ? await run.mutateAsync({ path: `/traceability/${root}/${mode.toLowerCase()}${query}`, method: 'GET' })
         : mode === 'COMMON_ORIGINS'
           ? await run.mutateAsync({ path: '/traceability/common-origins',
-            body: { lotIds: [root, target], maxDepth: depth } })
+            body: { lotIds: ids, maxDepth: depth } })
           : await run.mutateAsync({ path: '/traceability/paths',
             body: { sourceLotId: root, targetLotId: target, mode: 'SHORTEST', maxDepth: depth } });
+      setExecuted({ ids, mode, depth });
       setResult(data);
       setSelected(null);
     } catch (cause) { setError(cause); }
   }
 
-  if (lots.isPending) return <LoadingState rows={4} />;
-  if (lots.isError) return <ErrorState error={lots.error} />;
-  const lotList = lots.data?.data ?? [];
-  const name = (id: string) => lotList.find((item) => item.id === id)?.code ?? id.slice(0, 8);
+  const name = (id: string) => result?.lots.find(lot => lot.lotId === id)?.code
+    ?? result?.graph.nodes.find(node => node.id === id || (node as GraphNode).entityId === id)?.label ?? id;
 
   return (
     <>
-      <PageHeader title="Trazabilidad" description="Exploración dirigida de dependencias productivas."
-        actions={<span className="badge badge-neutral"><Network size={13} aria-hidden /> Espacio de análisis</span>} />
+      <PageHeader title="Trazabilidad" description="Sigue un lote desde sus ingredientes hasta los productos derivados." />
       <Panel tight>
         <form className="trace-toolbar" onSubmit={submit}>
           <div className="mode-pills" role="group" aria-label="Modalidad de trazabilidad">
             {MODES.map((item) => <button type="button" key={item.value}
-              data-active={mode === item.value} onClick={() => setMode(item.value)}>{item.label}</button>)}
+              aria-pressed={mode === item.value} data-active={mode === item.value} onClick={() => setMode(item.value)}>{item.label}</button>)}
           </div>
-          <label className="field" style={{ minWidth: 180 }}>
-            <span>Lote origen</span>
-            <select required value={root} onChange={(e) => setRoot(e.target.value)}>
-              <option value="">Seleccionar…</option>
-              {lotList.map((item) => <option key={item.id} value={item.id}>{item.code}</option>)}
-            </select>
-          </label>
-          {(mode === 'COMMON_ORIGINS' || mode === 'PATHS') ? (
-            <label className="field" style={{ minWidth: 180 }}>
-              <span>Segundo lote</span>
-              <select required value={target} onChange={(e) => setTarget(e.target.value)}>
-                <option value="">Seleccionar…</option>
-                {lotList.map((item) => <option key={item.id} value={item.id}>{item.code}</option>)}
-              </select>
-            </label>
-          ) : null}
+          <LotSelect label="Lote origen" value={root} onChange={setRoot} />
+          {(mode === 'COMMON_ORIGINS' || mode === 'PATHS') &&
+            <LotSelect label="Segundo lote" value={target} onChange={setTarget} />}
+          {mode === 'COMMON_ORIGINS' && <>
+            {extra.map((id, i) => <div key={i}>
+              <LotSelect label={`Lote ${i + 3}`} value={id}
+                onChange={value => setExtra(extra.map((item, j) => j === i ? value : item))} />
+              <button className="button" type="button" onClick={() => setExtra(extra.filter((_, j) => j !== i))}>Quitar lote {i + 3}</button>
+            </div>)}
+            {extra.length < 3 && <button className="button" type="button" onClick={() => setExtra([...extra, ''])}>Añadir otro lote</button>}
+          </>}
+          {!valid && <span data-muted>Selecciona un lote distinto en cada campo.</span>}
           <label className="field" style={{ minWidth: 110 }}>
-            <span>Profundidad</span>
-            <input type="number" min={1} max={20} value={depth}
+            <span>Máximo de niveles</span>
+            <input required type="number" title="Cada nivel representa una transformación del lote" min={1} max={20} value={depth}
               onChange={(e) => setDepth(Number(e.target.value))} />
           </label>
-          <button className="button button-primary" disabled={run.isPending} type="submit">
+          <button className="button button-primary" disabled={run.isPending || !valid} type="submit">
             <Search size={14} aria-hidden /> Consultar
           </button>
         </form>
       </Panel>
 
+      {changed && <p role="status">Selección modificada. Pulsa Consultar para actualizar el resultado.</p>}
       {error ? <ErrorState error={error} /> : null}
 
-      {result ? (
+      {result && executed ? (
         <div className="workspace" style={{ marginTop: 16 }}>
           <div className="workspace-main">
             <div className="panel" style={{ overflow: 'hidden' }}>
               <header className="panel-header">
                 <div className="toolbar"><GitBranch size={15} aria-hidden />
                   <strong>{statusLabel(result.queryType)}</strong>
+                  <span>{executed.ids.map(name).join(' · ')} · máximo {executed.depth} niveles</span>
                   <StatusBadge status={result.status} />
                 </div>
                 <span data-muted>{result.metadata.durationMs.toFixed(0)} ms</span>
               </header>
               <div className="graph-grid">
                 <GraphViewer nodes={result.graph.nodes as GraphNode[]} edges={result.graph.edges}
-                  rootIds={[root, target].filter(Boolean)} onSelect={setSelected} />
+                  rootIds={executed.ids} onSelect={setSelected} />
                 <aside className="graph-detail">
                   <h3>Detalle del nodo</h3>
                   <p data-muted style={{ marginTop: 8 }}>
                     {selected ? `${selected.type}: ${selected.label}` : 'Selecciona un nodo del grafo.'}
                   </p>
-                  <div className="scope-bar" style={{ marginTop: 16 }}>
-                    <i style={{ width: `${Math.min(100, result.lots.length * 2)}%` }} />
-                  </div>
-                  <p data-muted style={{ marginTop: 6 }}>Alcance potencial verificado</p>
+                  {selected?.type === 'Lote' && selected.entityId &&
+                    <Link href={`/inventory/${selected.entityId}`}>Abrir ficha del lote</Link>}
+                  <p>{result.lots.length} lotes en el resultado · {result.graph.nodes.length} nodos visibles</p>
                   <p data-muted className="critical-note">Un origen común es una hipótesis, no una causa. La dependencia productiva no demuestra contaminación.</p>
                   {result.metadata.warnings.map((warning) =>
                     <div className="warning-strip" key={warning.code} style={{ marginTop: 8 }}>{warning.message}</div>)}
@@ -133,10 +136,10 @@ export default function TraceabilityPage() {
           <div className="workspace-side">
             <Panel title="Resultados" tight>
               <DataTable columns={[
-                { key: 'code', label: 'Lote' },
+                { key: 'code', label: 'Lote', render: row => <Link href={`/inventory/${row.lotId}`}>{row.code}</Link> },
                 { key: 'depth', label: 'Nivel' },
-                { key: 'direction', label: 'Dirección' },
-              ]} rows={result.lots.map((item) => ({ ...item, code: name(item.lotId) }))}
+                { key: 'direction', label: 'Dirección', render: row => statusLabel(row.direction) },
+              ]} rows={result.lots}
                 empty="Sin lotes en el alcance consultado." />
             </Panel>
             {result.paths.length > 0 ? (

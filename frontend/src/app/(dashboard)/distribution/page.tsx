@@ -78,8 +78,13 @@ export default function DistributionPage() {
                   <option value="">Seleccionar…</option>
                   {(lots.data?.data ?? []).map((item) => <option key={item.id} value={item.id}>{item.code}</option>)}
                 </select></Field>
-                <Field label="Cantidad"><input required value={form.quantity}
+                <Field label={["Cantidad", lots.data?.data.find(lot => lot.id === form.lotId)?.unit].filter(Boolean).join(' · ')}><input required value={form.quantity}
                   onChange={(e) => setForm({ ...form, quantity: e.target.value })} /></Field>
+                {form.lotId && form.originLocationId && form.destinationLocationId && <p>
+                  Mover {form.quantity} {lots.data?.data.find(lot => lot.id === form.lotId)?.unit} de
+                  {' '}{locations.data?.data.find(location => location.id === form.originLocationId)?.name} a
+                  {' '}{locations.data?.data.find(location => location.id === form.destinationLocationId)?.name}.
+                </p>}
                 {create.isError ? <ErrorState error={create.error} /> : null}
                 <div className="form-actions">
                   <button className="button button-primary" disabled={create.isPending}>Registrar</button>

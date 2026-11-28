@@ -1,5 +1,6 @@
 'use client';
 
+import { LotSelect } from '../../../components/lot-select';
 import Link from 'next/link';
 import { AlertTriangle } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -8,7 +9,7 @@ import {
   Panel, StatusBadge,
 } from '../../../components/ui';
 import { useApiMutation, useApiResponse } from '../../../hooks/use-api';
-import type { Incident, Inspection, Lot } from '../../../lib/types';
+import type { Incident, Inspection } from '../../../lib/types';
 import { useAuth } from '../../../providers/auth-provider';
 
 export default function IncidentsPage() {
@@ -21,7 +22,6 @@ export default function IncidentsPage() {
   const limit = 20;
   const incidents = useApiResponse<Incident[]>(
     `/incidents?page=${page}&limit=${limit}${status ? `&status=${status}` : ''}`);
-  const lots = useApiResponse<Lot[]>('/lots?limit=100');
   const inspections = useApiResponse<Inspection[]>('/inspections?result=NO_CONFORME&limit=100');
   const create = useApiMutation<Incident>();
 
@@ -39,11 +39,11 @@ export default function IncidentsPage() {
       description: '', inspectionId: '' });
   }
 
-  if (incidents.isPending || inspections.isPending || lots.isPending) return <LoadingState rows={4} />;
-  if (incidents.isError || inspections.isError || lots.isError) {
-    return <ErrorState error={incidents.error ?? inspections.error ?? lots.error} />;
+  if (incidents.isPending || inspections.isPending) return <LoadingState rows={4} />;
+  if (incidents.isError || inspections.isError) {
+    return <ErrorState error={incidents.error ?? inspections.error} />;
   }
-  const lotList = lots.data?.data ?? [];
+
 
   return (
     <>
@@ -74,11 +74,8 @@ export default function IncidentsPage() {
           <div className="workspace-side">
             <Panel title="Abrir investigación">
               <form className="form-grid" onSubmit={submit}>
-                <Field label="Lote origen"><select required value={form.originLotId}
-                  onChange={(e) => setForm({ ...form, originLotId: e.target.value })}>
-                  <option value="">Seleccionar…</option>
-                  {lotList.map((lot) => <option key={lot.id} value={lot.id}>{lot.code}</option>)}
-                </select></Field>
+                <LotSelect label="Lote origen" value={form.originLotId}
+                  onChange={originLotId => setForm({ ...form, originLotId })} />
                 <Field label="Título"><input required value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
                 <div className="form-row">

@@ -102,6 +102,7 @@ export default function IncidentDetailPage() {
             ) : null}
             {incident.data?.status === 'EN_ANALISIS' ? (
               <Panel title="Cerrar investigación">
+                <p>Los bloqueos activos permanecen hasta su liberación individual.</p>
                 <form className="form-grid" onSubmit={submitClose}>
                   <Field label="Resolución"><textarea required value={resolution}
                     onChange={(event) => setResolution(event.target.value)} /></Field>
@@ -133,7 +134,7 @@ export default function IncidentDetailPage() {
                   <input required value={reason} onChange={(event) => setReason(event.target.value)} />
                 </Field>
                 <p data-muted className="critical-note">El bloqueo es manual y requiere justificación. Una dependencia productiva no demuestra contaminación.</p>
-                <button className="button button-primary" disabled={block.isPending || selectedLots.size === 0}>Bloquear</button>
+                <button className="button button-primary" disabled={block.isPending || selectedLots.size === 0}>Bloquear ({selectedLots.size})</button>
               </form>
             </Panel>
           </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   DataTable, ErrorState, LoadingState, PageHeader, Panel, QuantityDisplay, StatusBadge,
@@ -18,9 +19,9 @@ export default function ImpactPage() {
   return (
     <>
       <PageHeader title="Impacto potencial" description={data?.incident.title}
-        actions={<StatusBadge status={data?.status ?? 'NO_DISPONIBLE'} />} />
+        actions={<><Link className="button" href={`/incidents/${id}`}>Volver a la incidencia {data?.incident.code}</Link><StatusBadge status={data?.status ?? 'NO_DISPONIBLE'} /></>} />
       <div className="kpi-strip">
-        <div className="kpi"><span className="kpi-label">Lotes afectados</span>
+        <div className="kpi"><span className="kpi-label">Lotes en el alcance potencial</span>
           <span className="kpi-value">{data?.summary.totalAffectedLots ?? '—'}</span></div>
         <div className="kpi"><span className="kpi-label">Directos / indirectos</span>
           <span className="kpi-value">{data?.summary.directLots ?? '—'} / {data?.summary.indirectLots ?? '—'}</span></div>
@@ -29,6 +30,8 @@ export default function ImpactPage() {
         <div className="kpi"><span className="kpi-label">Bloqueados</span>
           <span className="kpi-value">{data?.summary.blockedLots ?? '—'}</span></div>
       </div>
+      {data?.summary.totalAffectedLots != null && data.affectedLots.some(lot => lot.lotId === data.incident.originLotId) &&
+        <p>El alcance incluye el lote origen y {data.summary.totalAffectedLots - 1} lotes derivados.</p>}
       <div className="workspace" style={{ marginTop: 16 }}>
         <div className="workspace-main">
           <div className="panel" style={{ overflow: 'hidden' }}>
@@ -50,7 +53,7 @@ export default function ImpactPage() {
           </div>
           <Panel title="Lotes y cantidades" tight>
             <DataTable columns={[
-              { key: 'code', label: 'Lote' },
+              { key: 'code', label: 'Lote', render: row => <Link href={`/inventory/${row.lotId}`}>{row.code}</Link> },
               { key: 'classification', label: 'Clasificación' },
               { key: 'depth', label: 'Nivel' },
               { key: 'physicalQuantity', label: 'Físico', render: (row) =>

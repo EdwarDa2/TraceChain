@@ -22,12 +22,14 @@ npm ci
 cp .env.example .env                 # OUTBOX_ENABLED=true para proyectar eventos
 npm run db:up
 npm run db:migrate
-node database/document/validators/apply-validators.mjs
-node database/document/data/seed-templates.mjs
-npm run dev                          # API en :3001 y frontend en :3000
+node --env-file=.env database/document/validators/apply-validators.mjs
+node --env-file=.env database/document/data/seed-templates.mjs
+npm run build
+node --env-file=.env backend/dist/main.js  # API en :3001
+# En otra terminal: cd frontend && npx next start -p 3000
 ```
 
-Para **demostración** (opcional, entorno autorizado) cargar DEMO-150 con `npm run db:seed`; no es necesario para operar la aplicación. Las cuentas de demostración y la contraseña se entregan por entorno; los correos son ficticios (`*@example.invalid`). Nunca usar credenciales reales ni exponer secretos en el cliente.
+Para **demostración** (opcional, entorno autorizado) cargar 30 lotes para la interfaz con `npm run db:seed:ui` en una base aislada nueva; no es necesario para operar la aplicación. Las cuentas de demostración y la contraseña se entregan por entorno; los correos son ficticios (`*@example.invalid`). Nunca usar credenciales reales ni exponer secretos en el cliente.
 
 ## Comandos
 
@@ -43,7 +45,7 @@ Para E2E en un entorno aislado:
 
 ```bash
 npx playwright install chromium
-npm run dev                      # en otra terminal
+# Mantener abiertos la API y el frontend de producción del apartado anterior
 npm run test:e2e
 ```
 
@@ -69,7 +71,7 @@ El glosario del dashboard (`?`) traduce `COMPLETO`, `PARCIAL`, `NO_DISPONIBLE`, 
 
 - **Producto final:** opera con datos que los usuarios registran; no depende de ningún fixture.
 - **Fixture canónico (9 lotes):** UUID deterministas para regresión, confinado a `tests/integration/**`.
-- **DEMO-150:** 150 lotes, 60 órdenes, 40 distribuciones, 80 inspecciones y 10 incidencias; 279 nodos y 540 relaciones. Se carga solo con `npm run db:seed` en un entorno autorizado y usa nombres del dominio panadero.
+- **DEMO-150:** 150 lotes, 60 órdenes, 40 distribuciones, 80 inspecciones y 10 incidencias; 279 nodos y 540 relaciones. Se reproduce como prueba independiente con `npm run test:demo150` sobre motores aislados. La semilla de interfaz contiene 30 lotes.
 - Manifiesto y oráculo: `tests/fixtures/demo/ampliada/`.
 - Resultados ejecutados: `docs/pruebas/`.
 - Trazabilidad de RF/RN a evidencia: `docs/pruebas/acceptance-matrix.md`.

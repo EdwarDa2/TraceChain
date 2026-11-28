@@ -44,6 +44,8 @@ jobs:
         run: docker compose -p tracechain_ci -f docker-compose.yml -f docker-compose.test.yml up -d --wait postgres mongodb neo4j
       - name: Integration tests
         run: npm run test:integration
+      - name: Verify DEMO-150 independently
+        run: npm run test:demo150
       - name: Stop isolated test engines
         if: always()
         run: docker compose -p tracechain_ci -f docker-compose.yml -f docker-compose.test.yml down
@@ -76,6 +78,7 @@ jobs:
             echo "NEO4J_USER=neo4j"
             echo "NEO4J_PASSWORD=$neo4j_password"
             echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "FRONTEND_URL=http://localhost:3000"
             echo "NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1"
             echo "OUTBOX_ENABLED=true"
           } >> "$GITHUB_ENV"
@@ -86,18 +89,18 @@ jobs:
           npm run db:migrate
           node database/document/validators/apply-validators.mjs
           node database/document/data/seed-templates.mjs
-          npm run db:seed
+          npm run db:seed:ui
       - name: Build backend and frontend
-        run: npm run build --workspace backend && npm run build --workspace frontend
+        run: npm run build
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Start API and frontend
         shell: bash
         run: |
-          npm run dev:backend > backend.log 2>&1 &
+          node backend/dist/main.js > backend.log 2>&1 &
           (cd frontend && npx next start -p 3000) > frontend.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -sf -X POST -H 'Content-Type: application/json' -d '{"email":"analista@example.invalid","password":"demo-tracechain-2026"}' http://localhost:3001/api/v1/auth/login -o /dev/null && curl -sf http://localhost:3000/login -o /dev/null; then
+            if curl -s http://localhost:3001/api/v1/lots -o /dev/null && curl -sf http://localhost:3000/login -o /dev/null; then
               echo "services ready"
               exit 0
             fi

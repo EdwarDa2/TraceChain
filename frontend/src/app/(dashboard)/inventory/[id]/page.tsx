@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   DataTable, ErrorState, LoadingState, PageHeader, Panel, QuantityDisplay, StatusBadge,
@@ -53,7 +54,7 @@ export default function LotDetailPage() {
           </Panel>
           <Panel title="Incidencias del lote" tight>
             <DataTable columns={[
-              { key: 'code', label: 'Código' },
+              { key: 'code', label: 'Código', render: row => <Link href={`/incidents/${row.id}`}>{row.code}</Link> },
               { key: 'status', label: 'Estado', render: (row) => <StatusBadge status={row.status} /> },
             ]} rows={details.data?.incidents ?? []} empty="Sin incidencias para este lote." />
           </Panel>

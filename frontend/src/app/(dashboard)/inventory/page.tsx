@@ -15,14 +15,16 @@ export default function InventoryPage() {
   const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [blocked, setBlocked] = useState(false);
   const [showForm, setShowForm] = useState(false);
   useEffect(() => {
     const query = new URLSearchParams(window.location.search).get('search');
+    setBlocked(new URLSearchParams(window.location.search).get('blocked') === 'true');
     if (query) setSearch(query);
   }, []);
   const limit = 20;
   const lots = useApiResponse<Lot[]>(
-    `/lots?page=${page}&limit=${limit}&search=${encodeURIComponent(search)}`);
+    `/lots?page=${page}&limit=${limit}&search=${encodeURIComponent(search)}${blocked ? '&blocked=true' : ''}`);
   const suppliers = useApiResponse<Supplier[]>('/suppliers?limit=100');
   const products = useApiResponse<Product[]>('/products?limit=100');
   const locations = useApiResponse<Location[]>('/locations?limit=100');
@@ -58,8 +60,8 @@ export default function InventoryPage() {
       <div className="workspace">
         <div className="workspace-main">
           <Panel tight title={`Lotes · ${lots.data?.meta?.total ?? 0}`}
-            actions={<SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }}
-              placeholder="Buscar por código de lote" />}>
+            actions={<><label><input style={{ width: 'auto' }} type="checkbox" checked={blocked} onChange={e => { setBlocked(e.target.checked); setPage(1); }} /> Solo bloqueados</label><SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }}
+              placeholder="Buscar por código de lote" /></>}>
             <DataTable columns={[
               { key: 'code', label: 'Lote', render: (row) => <Link href={`/inventory/${row.id}`}>{row.code}</Link> },
               { key: 'productName', label: 'Producto', title: true },
@@ -71,7 +73,9 @@ export default function InventoryPage() {
               { key: 'blocked', label: 'Estado', render: (row) =>
                 <StatusBadge status={row.blocked ? 'BLOQUEADO' : row.expired ? 'CADUCADO' : 'DISPONIBLE'} /> },
               { key: 'graphSyncStatus', label: 'Grafo', render: (row) => <StatusBadge status={row.graphSyncStatus} /> },
-            ]} rows={lots.data?.data ?? []} empty="No hay lotes que coincidan con la búsqueda." />
+            ]} rows={lots.data?.data ?? []} empty={search || blocked ? <>Sin coincidencias. <button type="button" className="button"
+                onClick={() => { setSearch(''); setBlocked(false); setPage(1); }}>Limpiar filtros</button></>
+                : 'Aún no hay lotes registrados.'} />
             <Pagination page={page} limit={limit} total={lots.data?.meta?.total ?? 0} onChange={setPage} />
           </Panel>
         </div>

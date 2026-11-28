@@ -5,6 +5,7 @@ import {
   AlertTriangle, ArrowUpRight, Boxes, ClipboardCheck, CircleHelp, Factory, Network,
   Radio, ShieldCheck,
 } from 'lucide-react';
+import { useAuth } from '../../../providers/auth-provider';
 import { useState } from 'react';
 import { GlassScene } from '../../../components/glass-scene';
 import { DataTable, ErrorState, LoadingState, Panel, StatusBadge } from '../../../components/ui';
@@ -12,8 +13,11 @@ import { useApiQuery } from '../../../hooks/use-api';
 import { statusLabel } from '../../../lib/labels';
 import type { Activity, DashboardSummary, SystemStatus } from '../../../lib/types';
 
-function activityHref(type: string) {
-  if (type === 'RECEPCION' || type === 'PRODUCCION' || type === 'DISTRIBUCION') return '/inventory';
+function activityHref(type: string, id: string) {
+  if (type === 'RECEPCION') return `/inventory/${id}`;
+  if (type === 'PRODUCCION') return '/production';
+  if (type === 'DISTRIBUCION') return '/distribution';
+  if (type === 'INCIDENCIA') return `/incidents/${id}`;
   return '/incidents';
 }
 
@@ -24,11 +28,12 @@ const METRICS = [
     icon: Factory, tone: 'orange' },
   { label: 'Incidencias activas', key: 'activeIncidents', href: '/incidents',
     icon: AlertTriangle, tone: 'red' },
-  { label: 'Lotes bloqueados', key: 'blockedLots', href: '/inventory',
+  { label: 'Lotes bloqueados', key: 'blockedLots', href: '/inventory?blocked=true',
     icon: ShieldCheck, tone: 'green' },
 ] as const;
 
 export default function DashboardPage() {
+  const { user } = useAuth();
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const summary = useApiQuery<DashboardSummary>('/dashboard/summary');
   const activity = useApiQuery<Activity[]>('/dashboard/recent-activity?limit=12');
@@ -95,7 +100,7 @@ export default function DashboardPage() {
                 <p className="metric-value">{data?.[metric.key] ?? '—'}</p>
               </div>
               <div className="metric-footer">
-                <span>Ver módulo</span><span>→</span>
+                <span>{{ totalLots: 'Ver inventario', totalProductions: 'Ver producción', activeIncidents: 'Ver incidencias', blockedLots: 'Ver lotes bloqueados' }[metric.key]}</span><span>→</span>
               </div>
             </Link>
           );
@@ -128,14 +133,15 @@ export default function DashboardPage() {
                   {new Date(row.occurredAt).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}
                 </span> },
               { key: 'actions', label: '', srLabel: 'Acciones', render: (row) =>
-                <Link className="button button-quiet" href={activityHref(row.type)}
+                <Link className="button button-quiet" href={activityHref(row.type, row.entityId)}
                   aria-label={`Abrir ${row.code}`}><ArrowUpRight size={14} aria-hidden /></Link> },
             ]} rows={activity.data ?? []} empty="Sin actividad registrada." />
           </Panel>
           <Panel title="Accesos rápidos">
             <div className="quick-grid">
+              {user?.role === 'OPERADOR' && <Link href="/inventory">Consultar inventario <ArrowUpRight size={14} aria-hidden /></Link>}
               <Link href="/inspections">Inspecciones <ArrowUpRight size={14} aria-hidden /></Link>
-              <Link href="/incidents">Investigaciones <ArrowUpRight size={14} aria-hidden /></Link>
+              <Link href="/incidents">Incidencias <ArrowUpRight size={14} aria-hidden /></Link>
               <Link href="/traceability">Trazabilidad <ArrowUpRight size={14} aria-hidden /></Link>
             </div>
           </Panel>
@@ -149,8 +155,8 @@ export default function DashboardPage() {
                 : 'No hay investigaciones activas en este momento.'}
             </p>
             <div className="toolbar">
-              <Link className="button button-primary" href={impactHref}>Ver impacto</Link>
-              <Link className="button" href="/incidents">Incidencias</Link>
+              <Link className="button button-primary" href={impactHref}>{incident ? 'Ver impacto' : 'Ver incidencias'}</Link>
+              {incident && <Link className="button" href="/incidents">Incidencias</Link>}
             </div>
           </div>
           <Panel title="Estado del sistema">
