@@ -183,9 +183,9 @@ function plan({ lots, depth, seed, label, topology = 'balanced' }) {
   };
 }
 
-async function insertSql(pool, planData, label) {
+async function insertSql(pool, planData, label, initializeSchema) {
   const uid = (kind, index) => stableUuid(`${label}:${kind}`, index);
-  for (const version of MIGRATIONS) {
+  for (const version of initializeSchema ? MIGRATIONS : []) {
     await pool.query(await readFile(
       new URL(`../../../database/relational/schema/${version}.sql`, import.meta.url), 'utf8'));
   }
@@ -333,9 +333,9 @@ async function insertGraph(driver, database, planData) {
 }
 
 export async function loadCase({ pool, driver, database, lots, depth, seed = 42, label,
-  topology = 'balanced' }) {
+  topology = 'balanced', initializeSchema = true }) {
   const planData = plan({ lots, depth, seed, label, topology });
-  await insertSql(pool, planData, label);
+  await insertSql(pool, planData, label, initializeSchema);
   await insertGraph(driver, database, planData);
   const ids = [...planData.catalog.suppliers, ...planData.catalog.products,
     ...planData.catalog.locations].map((item) => item.id)

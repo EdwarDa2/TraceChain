@@ -45,7 +45,7 @@ export default function LoginPage() {
           </div>
           <h1>Iniciar sesión</h1>
           <p data-muted style={{ marginTop: 6, marginBottom: 24, fontSize: 13 }}>
-            Plataforma de trazabilidad e impacto potencial.
+            Sigue el recorrido de los lotes y revisa cuáles podrían estar afectados por una incidencia.
           </p>
           <div className="form-grid">
             <Field label="Correo">

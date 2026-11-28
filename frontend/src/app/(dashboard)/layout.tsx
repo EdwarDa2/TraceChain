@@ -54,6 +54,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   const section = GROUPS.find((group) => group.items.some((item) =>
     pathname === item.href || pathname.startsWith(`${item.href}/`)))?.label ?? 'General';
+  const currentModule = GROUPS.flatMap(group => group.items).find(item => pathname === item.href || pathname.startsWith(item.href + '/'));
+  const isDetail = currentModule && pathname !== currentModule.href;
   const initials = (user?.name ?? 'TC').split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase();
 
   return (
@@ -102,7 +104,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       </aside>
       <div className="content">
         <div className="topbar">
-          <div className="breadcrumb"><span>TraceChain</span><span>/</span><span>{section}</span></div>
+          <div className="breadcrumb"><span>TraceChain</span><span>/</span><span>{section}</span>{currentModule && <><span>/</span>
+            <Link href={currentModule.href}>{currentModule.label}</Link></>}
+            {isDetail && <><span>/</span>{pathname.endsWith('/impact')
+              ? <><Link href={pathname.slice(0, -7)}>Expediente</Link><span>/</span><span>Impacto potencial</span></>
+              : <span>Detalle</span>}</>}</div>
           <div className="topbar-actions">
             <form onSubmit={submitSearch} role="search">
               <input className="search topbar-search" type="search" value={search}

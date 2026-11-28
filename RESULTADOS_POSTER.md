@@ -107,11 +107,11 @@ SQL fue más rápido en los casos pequeños; a 10 000 lotes y profundidad 15, Cy
 ## 7. Interpretación de los resultados
 La evidencia soporta únicamente que, en esta topología proyectada, el recorrido dirigido devuelve los alias esperados y excluye la rama LP-005. Los destinos son relaciones de distribución, no transformaciones que propaguen a otros lotes. No se deduce causalidad sanitaria ni superioridad de rendimiento de Neo4j.
 
-## 8. Limitaciones
+## 8. Limitaciones de la corrida inicial
 El escenario canónico funcional se ejecutó por servicios reales y Outbox, con transición EN_ANALISIS, bloqueo manual temporal, impacto integrado y trazabilidad completa por servicio; no existe todavía un **seed final** con UUID fijos ni validación canónica por API. La concurrencia básica y la recuperación del Outbox ya se probaron con motores reales, pero faltan dos incidencias activas sobre un mismo lote, caída real de contenedores y reinicios. Las rutas HTTP de inicio/cierre, bloqueo/liberación, impacto y las cinco modalidades de trazabilidad se probaron en el escenario reducido. CI del merge `11ca103` terminó en `failure` en el build global por falta de `app/`/`pages/` en Next.js, expresamente pospuesto. No se desactivó el build; tampoco se ha comprobado CI de la rama actual.
 
 ## 9. Conclusiones sustentadas
-El handler y las consultas Neo4j superaron la proyección aislada; una prueba reducida verificó rutas HTTP/Outbox, impacto y trazabilidad; el escenario canónico verificó topología, stock, calidad, expediente, impacto y cinco recorridos; DEMO-150 verificó la topología ampliada y DA-01..07 por servicios. El benchmark comparó cinco consultas equivalentes en nueve perfiles reales (volumen, profundidad y topología) y mostró ventajas de cada motor según consulta y escala; el timeout inicial de QE-03 en SQL se resolvió con BFS deduplicado y los nueve perfiles se repitieron sin errores. La validación canónica por API, UI/E2E y la aceptación completa siguen **pendientes**. No presentar estos resultados como aceptación final de TraceChain.
+El handler y las consultas Neo4j superaron la proyección aislada; una prueba reducida verificó rutas HTTP/Outbox, impacto y trazabilidad; el escenario canónico verificó topología, stock, calidad, expediente, impacto y cinco recorridos; DEMO-150 verificó la topología ampliada y DA-01..07 por servicios. El benchmark comparó cinco consultas equivalentes en nueve perfiles reales (volumen, profundidad y topología) y mostró ventajas de cada motor según consulta y escala; el timeout inicial de QE-03 en SQL se resolvió con BFS deduplicado y los nueve perfiles se repitieron sin errores. La ejecución canónica por servicios, la suite UI/E2E posterior y la aceptación humana corresponden a evaluaciones distintas. No presentar estos resultados como aceptación final de TraceChain.
 
 ## 10. Evidencias y archivos relacionados
 - `docs/pruebas/graph-projection-actual.json`: conteos y conjuntos **observados**, con limitaciones expresas.
@@ -130,8 +130,8 @@ El handler y las consultas Neo4j superaron la proyección aislada; una prueba re
 - `docs/pruebas/README-grafo.md`: reproducción y alcance.
 - `DATA_MODEL.md` §4/5, `REQUIREMENTS.md` PG-01..22: resultados esperados de referencia, **no mediciones**.
 
-### Redacción académica propuesta (provisional)
-- **Resumen:** «Se evaluó preliminarmente una proyección dirigida de trazabilidad sobre Neo4j con datos ficticios controlados. La validación multimodelo y la evaluación de rendimiento permanecen en curso».
-- **Metodología:** «Se construyó la topología de nueve lotes mediante eventos de proyección y se consultaron dependencias `Lote→Proceso→Lote`, deduplicando lotes y acotando profundidad/caminos».
-- **Resultados:** «En la proyección aislada se observaron 31 nodos y 35 relaciones; MP-001 alcanzó cuatro lotes derivados en dos niveles. LP-003 y LP-004 compartieron MP-001 y MP-002 como antecedentes; LP-005 quedó fuera».
-- **Conclusiones:** «Los resultados prueban la semántica del recorrido en el conjunto controlado, no una ventaja de desempeño frente a PostgreSQL ni una integración completa con inventario y calidad».
+### Redacción académica para la presentación
+
+En DEMO-150, el lote origen D01-r1 alcanzó 12 descendientes distribuidos en cuatro niveles (2, 4, 4 y 2). La incidencia D01 comprende 13 lotes al incluir el origen y alcanza cuatro destinos. Estas relaciones identifican dependencias productivas y orientan la investigación de calidad.
+
+El benchmark independiente comparó cinco consultas en nueve perfiles. El rendimiento varió con la consulta y la topología. El PR #27 registra 23 pruebas E2E locales sobre el rediseño con la API real. Su CI remoto falló durante la preparación de datos antes de ejecutar el navegador. La aceptación final corresponde al equipo.

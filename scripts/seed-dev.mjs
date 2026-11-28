@@ -17,7 +17,7 @@ const analystId = stableUuid(`${label}:user`, 0);
 const operatorId = stableUuid(`${label}:user`, 1);
 try {
   const { manifest } = await loadCase({ pool, driver: graph, database,
-    lots: 30, depth: 3, label, topology: 'balanced' });
+    lots: 30, depth: 3, label, initializeSchema: false, topology: 'balanced' });
   // La demo usa nombres del dominio panadero; el generador experimental solo
   // fija catálogos descriptivos genéricos. No se tocan UUID, cantidades ni tipos.
   const productNames = {

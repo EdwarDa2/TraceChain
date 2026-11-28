@@ -9,23 +9,18 @@ test('seleccionar no conformes abre la modalidad de orígenes comunes', async ({
   const headers = { Authorization: `Bearer ${authToken(analystPage)}` };
   const lotsResponse = await analystPage.request.get(`${API}/lots?limit=100`, { headers });
   const lots = (await lotsResponse.json()).data as { id: string; productId: string }[];
-  const groups = new Map<string, string[]>();
-  for (const lot of lots) groups.set(lot.productId, [...(groups.get(lot.productId) ?? []), lot.id]);
-  const entry = [...groups.entries()].find(([, ids]) => ids.length >= 2);
-  expect(entry).toBeTruthy();
-  const [productId, lotIds] = entry!;
-
-  const templateResponse = await analystPage.request.get(
-    `${API}/inspection-templates/active?productId=${productId}`, { headers });
-  const template = (await templateResponse.json()).data;
-  const parameters = Object.fromEntries((template.parameters ?? []).map((parameter: {
-    key: string; dataType: string; options?: string[];
-  }) => [parameter.key, parameter.dataType === 'BOOLEANO' ? false
-    : parameter.dataType === 'ENTERO' ? 0
-      : parameter.dataType === 'DECIMAL' ? '0'
-        : parameter.dataType === 'SELECCION' ? parameter.options?.[0] ?? '' : 'Auditoría E2E']));
-
-  for (const lotId of lotIds.slice(0, 2)) {
+  const inspected = lots.slice(0, 5);
+  expect(inspected).toHaveLength(5);
+  for (const { id: lotId, productId } of inspected) {
+    const templateResponse = await analystPage.request.get(
+      `${API}/inspection-templates/active?productId=${productId}`, { headers });
+    const template = (await templateResponse.json()).data;
+    const parameters = Object.fromEntries((template.parameters ?? []).map((parameter: {
+      key: string; dataType: string; options?: string[];
+    }) => [parameter.key, parameter.dataType === 'BOOLEANO' ? false
+      : parameter.dataType === 'ENTERO' ? 0
+        : parameter.dataType === 'DECIMAL' ? '0'
+          : parameter.dataType === 'SELECCION' ? parameter.options?.[0] ?? '' : 'Auditoría E2E']));
     const created = await analystPage.request.post(`${API}/inspections`, {
       headers: { ...headers, 'Idempotency-Key': randomUUID() },
       data: { lotId, templateId: template.id, templateVersion: template.version,
@@ -38,14 +33,17 @@ test('seleccionar no conformes abre la modalidad de orígenes comunes', async ({
 
   await analystPage.getByRole('link', { name: 'Inspecciones', exact: true }).first().click();
   await analystPage.getByLabel('Filtrar por resultado').selectOption('NO_CONFORME');
-  const boxes = analystPage.locator('input[type="checkbox"][aria-label^="Seleccionar lote"]');
-  await expect(boxes.first()).toBeVisible();
-  await boxes.nth(0).check();
-  await boxes.nth(1).check();
+  for (const lot of inspected) {
+    await analystPage.getByLabel(`Seleccionar lote ${lot.id}`, { exact: true }).first().check();
+  }
   await analystPage.getByRole('button', { name: 'Analizar selección' }).click();
   await expect(analystPage).toHaveURL(/mode=COMMON_ORIGINS/);
-  await expect(analystPage.getByRole('button', { name: 'Comunes', exact: true }))
+  await expect(analystPage.getByRole('button', { name: 'Buscar orígenes comunes', exact: true }))
     .toHaveAttribute('data-active', 'true');
+  const request = analystPage.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/traceability/common-origins'));
+  await analystPage.getByRole('button', { name: 'Consultar' }).click();
+  expect((await request).postDataJSON().lotIds).toEqual(inspected.map(lot => lot.id));
+  await expect(analystPage.getByRole('heading', { name: 'Resultados' })).toBeVisible();
 });
 
 test('recorrido crítico: incidencia → impacto → trazabilidad → detalle de lote', async ({ analystPage }) => {

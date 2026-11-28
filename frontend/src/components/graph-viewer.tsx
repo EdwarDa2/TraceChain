@@ -47,7 +47,7 @@ export function GraphViewer({ nodes, edges, rootIds = [], onSelect }: {
       const roots = new Set(rootIds);
       const elements: ElementDefinition[] = [
         ...nodes.map((node) => ({
-          data: { id: node.id, label: node.label, type: node.type,
+          data: { id: node.id, entityId: node.entityId ?? node.id, label: node.label, type: node.type,
             role: roots.has(node.entityId ?? node.id) ? 'origin' :
               node.type === 'Proceso' ? 'process' :
                 node.type === 'Distribucion' || node.type === 'Ubicacion' ? 'destination' : 'lot' },
@@ -93,7 +93,7 @@ export function GraphViewer({ nodes, edges, rootIds = [], onSelect }: {
       cyRef.current = cy;
       cy.on('tap', 'node', (event: { target: { data(): Record<string, unknown> } }) => {
         const data = event.target.data();
-        selectRef.current?.({ id: String(data.id), label: String(data.label), type: String(data.type) });
+        selectRef.current?.({ id: String(data.id), entityId: String(data.entityId), label: String(data.label), type: String(data.type) });
       });
     })();
     return () => { disposed = true; cyRef.current?.destroy(); cyRef.current = null; };
@@ -110,8 +110,8 @@ export function GraphViewer({ nodes, edges, rootIds = [], onSelect }: {
       <div className="graph-legend" aria-label="Leyenda del grafo">
         <div className="legend-row"><span className="legend-dot" style={{ background: 'var(--graph-origin)' }} /> Lote de origen</div>
         <div className="legend-row"><span className="legend-dot" style={{ background: 'var(--graph-descendant)' }} /> Descendiente</div>
-        <div className="legend-row"><span className="legend-dot" style={{ background: 'var(--graph-process)' }} /> Proceso</div>
-        <div className="legend-row"><span className="legend-dot" style={{ background: 'var(--graph-destination)' }} /> Destino</div>
+        <div className="legend-row"><span className="legend-dot legend-process" style={{ background: 'var(--graph-process)' }} /> Proceso</div>
+        <div className="legend-row"><span className="legend-dot legend-destination" style={{ background: 'var(--graph-destination)' }} /> Destino</div>
       </div>
     </div>
   );

@@ -80,7 +80,7 @@ export default function ProductionPage() {
                   <option value="">Seleccionar…</option>
                   {(lots.data?.data ?? []).map((item) => <option key={item.id} value={item.id}>{item.code}</option>)}
                 </select></Field>
-                <Field label="Cantidad consumida"><input required value={form.inputQuantity}
+                <Field label={["Cantidad consumida", lots.data?.data.find(lot => lot.id === form.inputLotId)?.unit].filter(Boolean).join(' · ')}><input required value={form.inputQuantity}
                   onChange={(e) => setForm({ ...form, inputQuantity: e.target.value })} /></Field>
                 <Field label="Código de salida"><input required value={form.outputCode}
                   onChange={(e) => setForm({ ...form, outputCode: e.target.value })} /></Field>
@@ -90,7 +90,7 @@ export default function ProductionPage() {
                   {(products.data?.data ?? []).filter((item) => item.type !== 'MATERIA_PRIMA')
                     .map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select></Field>
-                <Field label="Cantidad producida"><input required value={form.outputQuantity}
+                <Field label={["Cantidad producida", products.data?.data.find(product => product.id === form.outputProductId)?.unit].filter(Boolean).join(' · ')}><input required value={form.outputQuantity}
                   onChange={(e) => setForm({ ...form, outputQuantity: e.target.value })} /></Field>
                 {create.isError ? <ErrorState error={create.error} /> : null}
                 <div className="form-actions">
