@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Guía de TraceChain v1.1 — Producto, uso y recorridos</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: #171717; font-size: 10pt; line-height: 1.45; }
+  h1 { font-size: 25pt; line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 10mm; }
+  h2 { font-size: 15pt; letter-spacing: -0.02em; margin: 0 0 5mm; padding-bottom: 2mm; border-bottom: 1px solid #e5e5e5; }
+  h3 { font-size: 11.5pt; margin: 6mm 0 2mm; }
+  p { margin: 0 0 3mm; }
+  ul, ol { margin: 0 0 4mm; padding-left: 6mm; }
+  li { margin-bottom: 1.5mm; }
+  small, .muted { color: #737373; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.6pt; }
+  pre { background: #f5f5f5; border: 1px solid #e5e5e5; border-radius: 6px; padding: 3mm; white-space: pre-wrap; margin: 2mm 0 4mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 5mm; font-size: 9pt; }
+  th, td { border: 1px solid #e5e5e5; padding: 2mm 2.5mm; text-align: left; vertical-align: top; }
+  th { background: #f5f5f5; font-weight: 600; }
+  .cover { height: 245mm; display: flex; flex-direction: column; justify-content: center; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: 9pt; color: #737373; margin-bottom: 6mm; }
+  .cover h1 { font-size: 34pt; }
+  .cover p.sub { font-size: 13pt; color: #737373; max-width: 150mm; }
+  .cover .meta { margin-top: 18mm; border-top: 1px solid #e5e5e5; padding-top: 5mm; font-size: 9pt; color: #737373; }
+  .page { break-before: page; }
+  .card { border: 1px solid #e5e5e5; border-radius: 8px; padding: 4mm; margin: 3mm 0; }
+  .card.expected { background: #f5f5f5; }
+  .card.warn { border-color: #e7000b; }
+  .label { font-size: 8pt; text-transform: uppercase; letter-spacing: .08em; color: #737373; font-weight: 600; margin-bottom: 1mm; }
+  .step { counter-increment: step; border-left: 3px solid #171717; padding-left: 4mm; margin: 4mm 0; }
+  .step::before { content: 'PASO ' counter(step); display: block; font-size: 8pt; letter-spacing: .08em; color: #737373; font-weight: 600; margin-bottom: 1mm; }
+  .steps { counter-reset: step; }
+  img { width: 100%; border: 1px solid #e5e5e5; border-radius: 6px; margin: 3mm 0 1mm; }
+  .caption { font-size: 8pt; color: #737373; margin-bottom: 5mm; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .badge { display: inline-block; border: 1px solid #e5e5e5; border-radius: 999px; padding: 1mm 2.5mm; font-size: 8pt; background: #fff; }
+  footer { margin-top: 10mm; border-top: 1px solid #e5e5e5; padding-top: 2mm; font-size: 8pt; color: #737373; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="eyebrow">Guía de trabajo · versión 1.1</div>
+  <h1>TraceChain</h1>
+  <p class="sub">Plataforma de gestión y trazabilidad alimentaria: qué es, cómo se usa y qué resultados debe producir cada proceso.</p>
+  <div class="meta">
+    <p><strong>Público:</strong> equipo de desarrollo, pruebas y presentación del proyecto.</p>
+    <p><strong>Fecha:</strong> 1 de diciembre de 2026.</p>
+    <p><strong>Alcance:</strong> producto operativo, fixture canónico, DEMO-150 y escenarios experimentales.</p>
+    <p><strong>Estado:</strong> guía de uso y verificación; no sustituye a los documentos normativos.</p>
+  </div>
+</section>
+
+<section class="page">
+  <h2>1. Qué es TraceChain</h2>
+  <p>TraceChain es una aplicación académica de <strong>gestión de operaciones y análisis de trazabilidad potencial</strong> para una panificadora ficticia. Registra recepciones, producción multinivel, distribuciones, inspecciones, incidencias y bloqueos manuales; permite explorar dependencias entre lotes y calcular impacto integrado.</p>
+  <div class="card expected">
+    <div class="label">Principio central</div>
+    <p>Una dependencia productiva <strong>no demuestra contaminación, causalidad ni aptitud sanitaria</strong>. El sistema analiza alcance potencial y distingue resultado vacío válido, parcial y no disponible. Un fallo de fuente nunca se representa como cero.</p>
+  </div>
+  <h3>Arquitectura en una frase</h3>
+  <p><strong>PostgreSQL</strong> es la autoridad operativa; <strong>MongoDB</strong> guarda plantillas, inspecciones y expedientes; <strong>Neo4j</strong> es una proyección reconstruible de la genealogía. NestJS expone REST en <code>/api/v1</code> y Next.js consume solo HTTP JSON. El outbox persistente sincroniza los dos destinos sin transacción distribuida.</p>
+  <h3>Roles</h3>
+  <table>
+    <tr><th>Rol</th><th>Puede hacer</th><th>No puede hacer</th></tr>
+    <tr><td>OPERADOR</td><td>Catálogos, recepciones, producción, distribuciones, consultas</td><td>Abrir investigaciones, inspeccionar, bloquear, ver orígenes comunes</td></tr>
+    <tr><td>ANALISTA_CALIDAD</td><td>Inspecciones, incidencias, expedientes, bloqueos, trazabilidad, impacto</td><td>Registrar operaciones productivas (según permisos vigentes)</td></tr>
+  </table>
+  <h3>Los cuatro conjuntos de datos — no mezclar</h3>
+  <table>
+    <tr><th>Conjunto</th><th>Qué es</th><th>Dónde vive</th></tr>
+    <tr><td><strong>Producto final</strong></td><td>Opera con datos registrados por usuarios</td><td>Código de aplicación; no depende de fixtures</td></tr>
+    <tr><td><strong>Fixture canónico</strong></td><td>9 lotes con nombres Harina, Azúcar, Masa, Pan, Galletas</td><td>Entorno de presentación y pruebas de regresión</td></tr>
+    <tr><td><strong>DEMO-150</strong></td><td>Escenario de demostración: 150 lotes, 60 órdenes, 40 distribuciones, 80 inspecciones, 10 incidencias</td><td>Scripts independientes; nunca se carga automáticamente</td></tr>
+    <tr><td><strong>Benchmark</strong></td><td>QE-01..05, 100/1000/10000 lotes, profundidades y topologías</td><td><code>tests/benchmark/**</code>; medición separada</td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <h2>2. Puesta en marcha</h2>
+  <h3>Entorno de demostración limpio (recomendado para la exposición)</h3>
+  <p>Ya está preparado en puertos separados, con el fixture canónico cargado y sin datos de pruebas:</p>
+  <table>
+    <tr><th>Servicio</th><th>URL</th></tr>
+    <tr><td>Frontend</td><td><code>http://localhost:3010</code></td></tr>
+    <tr><td>API</td><td><code>http://localhost:3011/api/v1</code></td></tr>
+    <tr><td>Neo4j dedicado</td><td><code>http://localhost:7475</code> · bolt <code>7688</code></td></tr>
+  </table>
+  <p>Credenciales ficticias: <code>analista@example.invalid</code> o <code>operador@example.invalid</code>, contraseña <code>demo-tracechain-2026</code>.</p>
+  <div class="card warn">
+    <div class="label">Aviso</div>
+    <p>El token de sesión vive en memoria. Si recargas la página, hay que volver a entrar. Usa el build de producción (<code>next start</code>): el servidor de desarrollo de Next 16 no registra la ruta de impacto en este entorno.</p>
+  </div>
+  <h3>Arranque desde cero (entorno propio)</h3>
+  <pre>npm ci
+docker compose up -d postgres mongodb neo4j
+npm run db:migrate
+node database/document/validators/apply-validators.mjs
+node database/document/data/seed-templates.mjs
+npm run db:seed          # opcional: demo de interfaz
+npm run dev</pre>
+  <p>Para operar con datos propios no hace falta <code>db:seed</code>. Las plantillas de inspección sí son indispensables.</p>
+</section>
+
+<section class="page">
+  <h2>3. Recorrido operativo y resultados esperados</h2>
+  <p>Los valores corresponden al <strong>entorno limpio con fixture canónico</strong>. Si se registran datos nuevos, los conteos aumentan; la estructura y el comportamiento deben ser los mismos.</p>
+  <div class="steps">
+    <div class="step">
+      <h3>Acceso y dashboard</h3>
+      <p>Entrar como analista y observar la vista general.</p>
+      <div class="card expected"><div class="label">Resultado esperado</div>
+        <p>4 KPIs: <strong>9 lotes, 6 órdenes, 1 incidencia activa, 0 bloqueados</strong>. Actividad por tipo con Production/Recepción/Distribución/Incidencia. Estado del sistema: <span class="badge">Disponible</span>, 0 pendientes, 0 fallidos. El glosario <code>?</code> explica los estados.</p>
+      </div>
+      <img src="dashboard-presentacion.png" alt="Dashboard del entorno limpio" />
+      <p class="caption">Dashboard del entorno canónico: métricas coherentes y sincronización correcta.</p>
+    </div>
+    <div class="step">
+      <h3>Catálogos</h3>
+      <p>Como operador: Proveedores, Productos y Ubicaciones → <em>Nuevo registro</em>.</p>
+      <div class="card expected"><div class="label">Resultado esperado</div>
+        <p>La fila aparece con su código; el filtro activo/inactivo y la paginación funcionan. Un código duplicado se rechaza sin escritura parcial.</p>
+      </div>
+    </div>
+    <div class="step">
+      <h3>Recepción e inventario</h3>
+      <p>Inventario → nueva recepción: elegir proveedor, materia prima y ubicación; cantidad <code>100.000</code>.</p>
+      <div class="card expected"><div class="label">Resultado esperado</div>
+        <p>Nuevo lote con stock físico y utilizable <code>100.000</code>. El detalle del lote muestra movimientos, saldos por ubicación y diligencias/bloqueos.</p>
+      </div>
+    </div>
+    <div class="step">
+      <h3>Producción</h3>
+      <p>Nueva orden: consumir <code>10.000</code> del lote recibido y generar salida de <code>20.000</code> con otro producto.</p>
+      <div class="card expected"><div class="label">Resultado esperado</div>
+        <p>Nueva orden; el insumo baja a <code>90.000</code>; el lote producido aparece en inventario con su destino de grafo.</p>
+      </div>
+    </div>
+    <div class="step">
+      <h3>Distribución</h3>
+      <p>Transferir <code>5.000</code> del lote producido a una sucursal.</p>
+      <div class="card expected"><div class="label">Resultado esperado</div>
+        <p>Nueva historia de distribución con origen, destino, cantidad y fecha. El detalle del lote refleja el movimiento y el saldo en dos ubicaciones.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="page">
+  <h2>4. Recorrido analítico (flujo prioritario)</h2>
+  <div class="steps">
+    <div class="step">
+      <h3>Inspecciones y selección de lotes</h3>
+      <p>Inspecciones → filtrar <em>No conformes</em> → marcar de 2 a 5 lotes → <strong>Analizar antecedentes comunes</strong>.</p>
+      <div class="card expected"><div class="label">Resultado esperado</div>
+        <p>Navega a <code>/traceability?mode=COMMON_ORIGINS&amp;lotIds=…</code>; la modalidad <em>Buscar orígenes comunes</em> queda activa; los lotes seleccionados aparecen precargados. Si se edita algo sin consultar: «Selección modificada. Pulsa Consultar para actualizar el resultado.»</p>
+      </div>
+      <img src="traceabilidad-toolbar.png" alt="Toolbar de trazabilidad" />
+      <p class="caption">Toolbar con orden de lectura: modalidad → lote → profundidad → consultar.</p>
+    </div>
+    <div class="step">
+      <h3>Trazabilidad</h3>
+      <p>Probar las cinco modalidades: ver derivados, ver antecedentes, antecedentes y derivados, orígenes comunes y ver conexión.</p>
+      <div class="card expected"><div class="label">Resultado esperado</div>
+        <p>Grafo interactivo con leyenda, zoom y panel de detalle; tabla textual con lotes y niveles; estados <span class="badge">Completo</span>, <span class="badge">Parcial</span>, <span class="badge">Vacío</span> o <span class="badge">No disponible</span>. Con profundidad 1 y más descendientes aparece aviso <code>DEPTH_LIMIT</code>.</p>
+      </div>
+    </div>
+    <div class="step">
+      <h3>Incidencias y expediente</h3>
+      <p>Incidencias → Abrir investigación → elegir lote origen, título, descripción e inspección pertinente opcional → guardar.</p>
+      <div class="card expected"><div class="label">Resultado esperado</div>
+        <p>Nueva incidencia <code>INC-00000X</code>, estado <em>Abierta</em>, expediente <em>Pendiente</em> hasta que el outbox lo sincronice. El selector de inspección muestra <code>INS-… · LOT-000007 · No conforme</code>; el UUID completo se conserva en <code>title</code>.</p>
+      </div>
+    </div>
+    <div class="step">
+      <h3>Impacto integrado</h3>
+      <p>Desde la ficha de incidencia pulsar <strong>Ver impacto</strong>.</p>
+      <div class="card expected"><div class="label">Resultado esperado</div>
+        <p>Título <em>Impacto potencial</em>, sin 404; KPIs de lotes afectados, directos/indirectos, destinos y bloqueados; tablas de lotes y cantidades, destinos históricos y calidad; grafo con el origen resaltado. En el dataset canónico: <strong>4 lotes afectados y 1 destino</strong>.</p>
+      </div>
+    </div>
+    <div class="step">
+      <h3>Bloqueo, cierre y retiro</h3>
+      <p>En la ficha: seleccionar lotes verificados del impacto, justificar y bloquear; cerrar la investigación; retirar individualmente.</p>
+      <div class="card expected"><div class="label">Resultado esperado</div>
+        <p>Bloqueo activo en la tabla; distribuir ese lote se rechaza con <strong>409 <code>LOT_BLOCKED</code></strong>; cerrar <strong>no libera</strong> el bloqueo; el retiro individual sí lo libera.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="page">
+  <h2>5. Guion de presentación en cinco minutos</h2>
+  <ol>
+    <li><strong>0:00–0:40 — Dashboard.</strong> Mostrar 9 lotes, 6 órdenes, 1 incidencia y sincronización disponible. Explicar que son datos reales de la API.</li>
+    <li><strong>0:40–1:20 — Catálogos e inventario.</strong> Harina A, Azúcar, Mantequilla; planta principal y sucursales. Abrir un lote y mostrar movimientos.</li>
+    <li><strong>1:20–2:10 — Inspecciones.</strong> Filtrar no conformes, marcar dos lotes y pulsar <em>Analizar antecedentes comunes</em>.</li>
+    <li><strong>2:10–3:10 — Trazabilidad.</strong> Mostrar la modalidad activa, el grafo, los lotes precargados y la alternativa textual. Aclarar: «origen común es hipótesis, no causa».</li>
+    <li><strong>3:10–4:10 — Incidencia e impacto.</strong> Abrir incidencia, ver impacto, explicar lotes afectados y destinos.</li>
+    <li><strong>4:10–5:00 — Bloqueo y cierre.</strong> Bloquear un descendiente verificado, cerrar y mostrar que el bloqueo permanece.</li>
+  </ol>
+  <div class="card expected">
+    <div class="label">Frase para cerrar</div>
+    <p>«El sistema no dice que un lote esté contaminado; dice qué lotes podrían estar afectados por una dependencia productiva verificada y deja la decisión al analista, con justificación y auditoría.»</p>
+  </div>
+  <h2>6. Glosario rápido</h2>
+  <table>
+    <tr><th>Término</th><th>Significado visible</th></tr>
+    <tr><td>Completo</td><td>Alcance verificado sin truncamiento</td></tr>
+    <tr><td>Parcial</td><td>Hay límite de profundidad o proyección pendiente</td></tr>
+    <tr><td>Vacío</td><td>Consulta válida sin resultados</td></tr>
+    <tr><td>No disponible</td><td>Fuente requerida sin respuesta; nunca se muestra como cero</td></tr>
+    <tr><td>Pendiente / Sincronizado</td><td>Estado del expediente documental</td></tr>
+    <tr><td>Disponible / Degradado</td><td>Salud de la sincronización entre motores</td></tr>
+    <tr><td>Nivel</td><td>Una transformación productiva</td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <h2>7. Evidencia y solución de problemas</h2>
+  <h3>Verificaciones ejecutadas sobre este código</h3>
+  <table>
+    <tr><th>Comprobación</th><th>Resultado real</th></tr>
+    <tr><td><code>npm run lint / typecheck / test / build</code></td><td>Exit 0; 14 rutas generadas</td></tr>
+    <tr><td>E2E contra build de producción y API real</td><td>24/24 pruebas</td></tr>
+    <tr><td>Flujo funcional con registros nuevos</td><td>17/17 comprobaciones</td></tr>
+    <tr><td>Integración y DEMO-150 en entorno aislado</td><td>OK</td></tr>
+    <tr><td>Lighthouse sobre dashboard</td><td>Accesibilidad, buenas prácticas y SEO 1.00</td></tr>
+    <tr><td>Capturas 1440 / 768 / 390</td><td>Sin desbordamiento horizontal de página</td></tr>
+  </table>
+  <h3>Problemas frecuentes</h3>
+  <table>
+    <tr><th>Síntoma</th><th>Causa y acción</th></tr>
+    <tr><td>La ruta de impacto da 404</td><td>Servidor de desarrollo con caché de rutas; usar <code>next start</code> sobre un build reciente</td></tr>
+    <tr><td>La pantalla vuelve al login al recargar</td><td>Token en memoria: volver a entrar</td></tr>
+    <tr><td>MongoDB aparece PENDIENTE</td><td>Backend sin <code>OUTBOX_ENABLED=true</code>; reiniciarlo con outbox activo para drenar la cola</td></tr>
+    <tr><td>El selector de lotes no muestra opciones</td><td>Faltan catálogos o plantillas; cargar la demo de interfaz o los catálogos propios</td></tr>
+    <tr><td>El botón Consultar está deshabilitado</td><td>Falta un lote o hay lotes repetidos; la ayuda bajo los campos lo indica</td></tr>
+  </table>
+  <h3>Documentos de referencia</h3>
+  <p><code>PROJECT.md</code>, <code>REQUIREMENTS.md</code>, <code>BUSINESS_RULES.md</code>, <code>DATA_MODEL.md</code>, <code>API_CONTRACT.md</code>, <code>AGENTS.md</code>, <code>PROGRESS.md</code>; guía visual en <code>frontend/DESIGN.md</code>; decisiones de producto en <code>frontend/PRODUCT.md</code>; evidencia en <code>docs/pruebas/</code> y evaluación docente en <code>docs/evaluacion/</code>.</p>
+  <footer>TraceChain v1.1 · Guía de equipo · Generada el 1 de diciembre de 2026 · Uso interno del proyecto.</footer>
+</section>
+
+</body>
+</html>

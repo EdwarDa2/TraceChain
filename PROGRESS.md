@@ -765,6 +765,12 @@ D-003 — paleta de interfaz propuesta e implementada, 2026-11-27. El usuario de
 - CI: el primer job `e2e` falló en `db:migrate` por `import { Pool } from 'pg'` (CommonJS) y porque el runner y la migración 001 creaban dos veces `schema_migrations`. `database/relational/migrate.mjs` usa ahora import por defecto, deja que 001 cree la tabla y registra checksums en entornos legacy que ya tienen el esquema. Verificado con esquema limpio (8/8 aplicadas) y con la base de desarrollo (8/8 registradas). Validadores y plantillas también ejecutan.
 - Límites: no se declara aceptación ni release; la evaluación del docente es formativa y se conserva sin editar. Commits `4220ce9`, `7bc77f3` y posteriores publicados; PR #26 abierto a `develop` (https://github.com/EdwarDa2/TraceChain/pull/26), CI remoto pendiente de repetirse tras el fix.
 
+### TC-SESSION-20261201-I3-040
+- Fecha: 2026-12-01, I-3 en `docs/guia-equipo-v1.1` desde `develop` (`29ffb8d`, PR #31 fusionado). Usuario pidió una guía en PDF para su equipo: qué es el proyecto, cómo usarlo y qué resultados debe dar cada proceso.
+- Cambios: `docs/guias/gui-tracechain.html`, `Guia-TraceChain-v1.1.pdf` y dos capturas del entorno limpio. La guía separa producto final, fixture canónico, DEMO-150 y benchmark; documenta arranque, credenciales ficticias, recorrido operativo, flujo analítico, guion de cinco minutos, glosario y solución de problemas.
+- Verificación real: el PDF se generó con Chromium desde el HTML y se abrió correctamente; capturas del entorno canónico (9 lotes, 6 órdenes, 1 incidencia, sincronización disponible). No se modificó código de aplicación, contratos ni datos.
+- Límites: la guía es documentación de uso; la aceptación y el release siguen pendientes.
+
 ### Plantilla para nueva sesión (copiar al final, no contar como trabajo)
 - ID único: TC-SESSION-YYYYMMDD-Ix-NNN
 - Fecha/hora UTC, integrante, rama, Issue/tarea, commit/PR si existe:
