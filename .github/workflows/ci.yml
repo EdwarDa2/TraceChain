@@ -93,7 +93,8 @@ jobs:
       - name: Build backend and frontend
         run: npm run build
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        # El workspace frontend fija Playwright 1.49.1; la raíz resuelve otra versión.
+        run: (cd frontend && npx --no-install playwright install --with-deps chromium)
       - name: Start API and frontend
         shell: bash
         run: |
