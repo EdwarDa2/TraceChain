@@ -9,7 +9,8 @@ import {
   Panel, StatusBadge,
 } from '../../../components/ui';
 import { useApiMutation, useApiResponse } from '../../../hooks/use-api';
-import type { Incident, Inspection } from '../../../lib/types';
+import { inspectionOptionLabel } from '../../../lib/labels';
+import type { Incident, Inspection, Lot } from '../../../lib/types';
 import { useAuth } from '../../../providers/auth-provider';
 
 export default function IncidentsPage() {
@@ -23,6 +24,7 @@ export default function IncidentsPage() {
   const incidents = useApiResponse<Incident[]>(
     `/incidents?page=${page}&limit=${limit}${status ? `&status=${status}` : ''}`);
   const inspections = useApiResponse<Inspection[]>('/inspections?result=NO_CONFORME&limit=100');
+  const lots = useApiResponse<Lot[]>('/lots?limit=100');
   const create = useApiMutation<Incident>();
 
   async function submit(event: FormEvent) {
@@ -39,10 +41,11 @@ export default function IncidentsPage() {
       description: '', inspectionId: '' });
   }
 
-  if (incidents.isPending || inspections.isPending) return <LoadingState rows={4} />;
-  if (incidents.isError || inspections.isError) {
-    return <ErrorState error={incidents.error ?? inspections.error} />;
+  if (incidents.isPending || inspections.isPending || lots.isPending) return <LoadingState rows={4} />;
+  if (incidents.isError || inspections.isError || lots.isError) {
+    return <ErrorState error={incidents.error ?? inspections.error ?? lots.error} />;
   }
+  const lotList = lots.data?.data ?? [];
 
 
   return (
@@ -93,8 +96,12 @@ export default function IncidentsPage() {
                 <Field label="Inspección pertinente"><select value={form.inspectionId}
                   onChange={(e) => setForm({ ...form, inspectionId: e.target.value })}>
                   <option value="">Sin inspección</option>
-                  {(inspections.data?.data ?? []).map((item) =>
-                    <option key={item.id} value={item.id}>{item.code}</option>)}
+                  {(inspections.data?.data ?? []).map((item) => {
+                    const lotCode = lotList.find((lot) => lot.id === item.lotId)?.code;
+                    return <option key={item.id} value={item.id} title={`${item.id} · ${item.code}`}>
+                      {inspectionOptionLabel(item.code, lotCode, item.result)}
+                    </option>;
+                  })}
                 </select></Field>
                 {create.isError ? <ErrorState error={create.error} /> : null}
                 {created ? <p className="badge badge-success">Incidencia {created} creada</p> : null}
