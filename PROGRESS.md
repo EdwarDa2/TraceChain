@@ -771,6 +771,12 @@ D-003 — paleta de interfaz propuesta e implementada, 2026-11-27. El usuario de
 - Verificación real: el PDF se generó con Chromium desde el HTML y se abrió correctamente; capturas del entorno canónico (9 lotes, 6 órdenes, 1 incidencia, sincronización disponible). No se modificó código de aplicación, contratos ni datos.
 - Límites: la guía es documentación de uso; la aceptación y el release siguen pendientes.
 
+### TC-SESSION-20261202-I3-041
+- Fecha: 2026-12-02, I-3 en `fix/graph-readability` desde `develop` (`7426e0a`, PR #32 fusionado). Usuario pidió mejorar la legibilidad del grafo sin cambiar el diseño.
+- Cambios: `GraphViewer` añade una segunda línea con el producto real de la API bajo cada lote y «Orden de producción» bajo cada proceso; la leyenda se deriva de la consulta ejecutada (`Hacia atrás` → antecedentes, `Hacia adelante` → derivados, modos mixtos → relacionados); el panel lateral muestra un resumen antes de seleccionar y, al seleccionar, código, producto y relación. Se corrigió «1 lotes» → «1 lote».
+- Verificación real: `typecheck`, `lint` y `build` del frontend → exit 0; en el entorno limpio la consulta `Hacia atrás` sobre `LOT-000003` mostró leyenda «Lote consultado / Lotes antecedentes», resumen «La orden OP-000001 utilizó 2 lotes para producir LOT-000003 · Sal» y 0 errores de consola. Captura del grafo verificada visualmente.
+- Límites: no se modificaron backend, contratos ni datos; el outbox y las flechas de producción se conservan.
+
 ### Plantilla para nueva sesión (copiar al final, no contar como trabajo)
 - ID único: TC-SESSION-YYYYMMDD-Ix-NNN
 - Fecha/hora UTC, integrante, rama, Issue/tarea, commit/PR si existe:

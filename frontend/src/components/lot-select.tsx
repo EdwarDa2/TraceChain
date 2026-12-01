@@ -21,7 +21,7 @@ export function LotSelect({ label, value, onChange }: {
       <label className="field">
         <span>{label}</span>
         <input type="search" value={search} placeholder="Buscar por código…"
-          aria-label={`Buscar lote para ${label}`}
+          aria-label="Buscar lotes por código"
           onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
         <select aria-label={label} required value={value}
           onChange={(event) => onChange(event.target.value)}>

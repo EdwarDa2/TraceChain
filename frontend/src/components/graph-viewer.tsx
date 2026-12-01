@@ -3,22 +3,30 @@
 import { Maximize2, Minus, Plus } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
+type ElementDefinition = { data: Record<string, unknown>; position?: { x: number; y: number } };
+type CyNode = { id(): string; position(): { x: number; y: number };
+  position(value: { x: number; y: number }): void; data(): Record<string, unknown> };
 type GraphInstance = {
   zoom(): number;
   zoom(options: { level: number; renderedPosition: { x: number; y: number } }): void;
   fit(elements?: unknown, padding?: number): void;
-  destroy(): void;
+  add(elements: ElementDefinition[]): void;
+  nodes(selector?: string): CyNode[];
+  ready(handler: () => void): void;
+  on(event: string, handler: () => void): void;
   on(event: string, selector: string,
     handler: (event: { target: { data(): Record<string, unknown> } }) => void): void;
+  destroy(): void;
 };
-type ElementDefinition = { data: Record<string, unknown> };
 
 export type GraphNode = { id: string; entityId?: string; label: string; type: string };
 export type GraphEdge = { id: string; source: string; target: string; type: string;
   quantity?: string | null; unit?: string | null };
+export type GraphLegend = { root: string; lots: string };
 
-export function GraphViewer({ nodes, edges, rootIds = [], onSelect }: {
+export function GraphViewer({ nodes, edges, rootIds = [], onSelect, productNames = {}, legend }: {
   nodes: GraphNode[]; edges: GraphEdge[]; rootIds?: string[]; onSelect?: (node: GraphNode) => void;
+  productNames?: Record<string, string>; legend?: GraphLegend;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cyRef = useRef<GraphInstance | null>(null);
@@ -45,9 +53,15 @@ export function GraphViewer({ nodes, edges, rootIds = [], onSelect }: {
       const process = color('--graph-process', '#e5e5e5');
       const destination = color('--graph-destination', '#171717');
       const roots = new Set(rootIds);
+      const detailFor = (node: GraphNode) => {
+        if (node.type === 'Proceso') return 'Orden de producción';
+        if (node.type === 'Lote') return productNames[node.entityId ?? node.id] ?? '';
+        return '';
+      };
       const elements: ElementDefinition[] = [
         ...nodes.map((node) => ({
           data: { id: node.id, entityId: node.entityId ?? node.id, label: node.label, type: node.type,
+            detail: detailFor(node),
             role: roots.has(node.entityId ?? node.id) ? 'origin' :
               node.type === 'Proceso' ? 'process' :
                 node.type === 'Distribucion' || node.type === 'Ubicacion' ? 'destination' : 'lot' },
@@ -80,6 +94,12 @@ export function GraphViewer({ nodes, edges, rootIds = [], onSelect }: {
           { selector: 'node[role = "destination"]', style: {
             'background-color': destination, 'color': destination, 'shape': 'diamond',
           } },
+          { selector: 'node[kind = "detail"]', style: {
+            'background-opacity': 0, 'border-width': 0, 'width': 1, 'height': 1,
+            'label': 'data(label)', 'color': midGray, 'font-size': 8, 'font-weight': 400,
+            'text-valign': 'bottom', 'text-margin-y': 30, 'text-background-opacity': 0,
+            'events': 'no',
+          } },
           { selector: 'edge', style: {
             'width': 1.5, 'line-color': hairline, 'target-arrow-color': midGray,
             'target-arrow-shape': 'triangle', 'curve-style': 'bezier', 'arrow-scale': 0.8,
@@ -91,13 +111,44 @@ export function GraphViewer({ nodes, edges, rootIds = [], onSelect }: {
         minZoom: 0.2, maxZoom: 3,
       }) as GraphInstance;
       cyRef.current = cy;
+
+      let detailsAdded = false;
+      const syncDetails = () => {
+        if (disposed) return;
+        const real = new Map<string, CyNode>();
+        cy.nodes().forEach((node) => {
+          if (node.data().kind !== 'detail') real.set(String(node.data().id), node);
+        });
+        if (!detailsAdded) {
+          detailsAdded = true;
+          const details: ElementDefinition[] = [];
+          real.forEach((node, id) => {
+            const detail = String(node.data().detail ?? '');
+            if (!detail) return;
+            const position = node.position();
+            details.push({ data: { id: `${id}::detail`, label: detail, kind: 'detail' },
+              position: { x: position.x, y: position.y } });
+          });
+          if (details.length > 0) cy.add(details);
+        }
+        cy.nodes('node[kind = "detail"]').forEach((detail) => {
+          const base = real.get(String(detail.data().id).replace(/::detail$/, ''));
+          if (!base) return;
+          const position = base.position();
+          detail.position({ x: position.x, y: position.y });
+        });
+      };
+      cy.ready(() => requestAnimationFrame(syncDetails));
+      cy.on('layoutstop', syncDetails);
+
       cy.on('tap', 'node', (event: { target: { data(): Record<string, unknown> } }) => {
         const data = event.target.data();
+        if (data.kind === 'detail') return;
         selectRef.current?.({ id: String(data.id), entityId: String(data.entityId), label: String(data.label), type: String(data.type) });
       });
     })();
     return () => { disposed = true; cyRef.current?.destroy(); cyRef.current = null; };
-  }, [nodes, edges, rootIds]);
+  }, [nodes, edges, rootIds, productNames]);
 
   return (
     <div className="graph-stage">
@@ -108,8 +159,8 @@ export function GraphViewer({ nodes, edges, rootIds = [], onSelect }: {
         <button aria-label="Ajustar vista" onClick={() => cyRef.current?.fit(undefined, 32)}><Maximize2 size={14} /></button>
       </div>
       <div className="graph-legend" aria-label="Leyenda del grafo">
-        <div className="legend-row"><span className="legend-dot" style={{ background: 'var(--graph-origin)' }} /> Lote de origen</div>
-        <div className="legend-row"><span className="legend-dot" style={{ background: 'var(--graph-descendant)' }} /> Descendiente</div>
+        <div className="legend-row"><span className="legend-dot" style={{ background: 'var(--graph-origin)' }} /> {legend?.root ?? 'Lote de origen'}</div>
+        <div className="legend-row"><span className="legend-dot" style={{ background: 'var(--graph-descendant)' }} /> {legend?.lots ?? 'Descendiente'}</div>
         <div className="legend-row"><span className="legend-dot legend-process" style={{ background: 'var(--graph-process)' }} /> Proceso</div>
         <div className="legend-row"><span className="legend-dot legend-destination" style={{ background: 'var(--graph-destination)' }} /> Destino</div>
       </div>

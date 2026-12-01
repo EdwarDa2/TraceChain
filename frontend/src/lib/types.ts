@@ -38,10 +38,11 @@ export type Activity = { type: string; entityId: string; code: string; occurredA
 export type SystemStatus = { status: string; sync: { destination: string; pending: number;
   processing: number; failed: number; completed: number; status: string }[] };
 export type TraceResult = { status: string; queryType: string; summary: Record<string, number | null>;
+  rootLotIds?: string[];
   lots: { lotId: string; code: string; depth: number; direction: string }[];
   paths: { nodeIds: string[]; edgeIds: string[]; depth: number }[];
   destinations: { distributionCode: string; lotId: string; locationName: string }[];
-  graph: { nodes: { id: string; label: string; type: string }[];
+  graph: { nodes: { id: string; label: string; type: string; entityId?: string }[];
     edges: { id: string; source: string; target: string; type: string }[] };
   metadata: { warnings: { code: string; message: string }[]; durationMs: number } };
 export type ImpactResult = { status: string; incident: Incident; summary: Record<string, number | null>;
