@@ -45,3 +45,9 @@ export function statusLabel(code: string): string {
 export function catalogLabel(code: string, name: string, detail?: string | null): string {
   return [code, name, detail].filter(Boolean).join(' · ');
 }
+
+/** Etiqueta legible para el selector de inspecciones; el código completo se conserva en `title`. */
+export function inspectionOptionLabel(code: string, lotCode?: string, result?: string): string {
+  const shortCode = code.length > 17 ? `${code.slice(0, 16)}…` : code;
+  return [shortCode, lotCode, result ? statusLabel(result) : undefined].filter(Boolean).join(' · ');
+}
