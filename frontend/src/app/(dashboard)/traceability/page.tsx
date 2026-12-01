@@ -8,9 +8,9 @@ import {
   DataTable, ErrorState, PageHeader, Panel, StatusBadge,
 } from '../../../components/ui';
 import { GraphViewer, type GraphNode } from '../../../components/graph-viewer';
-import { useApiMutation } from '../../../hooks/use-api';
+import { useApiMutation, useApiResponse } from '../../../hooks/use-api';
 import { statusLabel } from '../../../lib/labels';
-import type { TraceResult } from '../../../lib/types';
+import type { Lot, TraceResult } from '../../../lib/types';
 
 type Mode = 'FORWARD' | 'BACKWARD' | 'GENEALOGY' | 'COMMON_ORIGINS' | 'PATHS';
 const MODES: { value: Mode; label: string }[] = [
@@ -33,6 +33,7 @@ export default function TraceabilityPage() {
   const changed = executed && (mode !== executed.mode || depth !== executed.depth || ids.join() !== executed.ids.join());
   const [error, setError] = useState<unknown>(null);
   const [selected, setSelected] = useState<GraphNode | null>(null);
+  const lotCatalog = useApiResponse<Lot[]>('/lots?limit=100');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -67,6 +68,48 @@ export default function TraceabilityPage() {
 
   const name = (id: string) => result?.lots.find(lot => lot.lotId === id)?.code
     ?? result?.graph.nodes.find(node => node.id === id || (node as GraphNode).entityId === id)?.label ?? id;
+  const products: Record<string, string> = {};
+  for (const lot of lotCatalog.data?.data ?? []) {
+    products[lot.id] = lot.productName;
+    products[`Lote:${lot.id}`] = lot.productName;
+  }
+  const entityOf = (node: GraphNode) => node.entityId
+    ?? (node.id.includes(':') ? node.id.slice(node.id.indexOf(':') + 1) : node.id);
+  const legend = result ? (result.queryType === 'BACKWARD'
+    ? { root: 'Lote consultado', lots: `Lote${result.lots.length === 1 ? '' : 's'} antecedente${result.lots.length === 1 ? '' : 's'}` }
+    : result.queryType === 'FORWARD'
+      ? { root: 'Lote consultado', lots: `Lote${result.lots.length === 1 ? '' : 's'} derivado${result.lots.length === 1 ? '' : 's'}` }
+      : { root: `Lote${(result.rootLotIds ?? executed?.ids ?? []).length === 1 ? '' : 's'} consultado${(result.rootLotIds ?? executed?.ids ?? []).length === 1 ? '' : 's'}`,
+        lots: 'Lotes relacionados' }) : undefined;
+
+  const summary = (() => {
+    if (!result) return '';
+    const nodes = result.graph.nodes as GraphNode[];
+    const edges = result.graph.edges;
+    const nodeById = new Map(nodes.map((node) => [node.id, node]));
+    const lotProcess = nodes.find((process) => process.type === 'Proceso' && edges.some((edge) =>
+      edge.target === process.id && nodeById.get(edge.source)?.type === 'Lote') && edges.some((edge) =>
+      edge.source === process.id && nodeById.get(edge.target)?.type === 'Lote'));
+    if (!lotProcess) {
+      return `La consulta devolvió ${result.lots.length} ${result.lots.length === 1 ? 'lote' : 'lotes'} y ${nodes.length} nodos visibles.`;
+    }
+    const inputs = edges.filter((edge) => edge.target === lotProcess.id
+      && nodeById.get(edge.source)?.type === 'Lote');
+    const outputEdge = edges.find((edge) => edge.source === lotProcess.id
+      && nodeById.get(edge.target)?.type === 'Lote');
+    const outputNode = outputEdge ? nodeById.get(outputEdge.target) : undefined;
+    const outputCode = outputNode?.label ?? 'lote producido';
+    const outputProduct = outputNode ? products[entityOf(outputNode)] : undefined;
+    return `La orden ${lotProcess.label} utilizó ${inputs.length} ${inputs.length === 1 ? 'lote' : 'lotes'} para producir ${outputCode}${outputProduct ? ` · ${outputProduct}` : ''}.`;
+  })();
+
+  const selectedRelation = selected ? (() => {
+    const identifier = entityOf(selected);
+    if (executed?.ids.includes(identifier)) return 'Lote consultado';
+    const lot = result?.lots.find((item) => item.lotId === identifier);
+    if (lot) return `${statusLabel(lot.direction)} · nivel ${lot.depth}`;
+    return selected.type === 'Proceso' ? 'Paso de transformación' : 'Relación no disponible en el alcance';
+  })() : '';
 
   return (
     <>
@@ -134,15 +177,22 @@ export default function TraceabilityPage() {
               </header>
               <div className="graph-grid">
                 <GraphViewer nodes={result.graph.nodes as GraphNode[]} edges={result.graph.edges}
-                  rootIds={executed.ids} onSelect={setSelected} />
+                  rootIds={executed.ids} onSelect={setSelected} productNames={products} legend={legend} />
                 <aside className="graph-detail">
                   <h3>Detalle del nodo</h3>
-                  <p data-muted style={{ marginTop: 8 }}>
-                    {selected ? `${selected.type}: ${selected.label}` : 'Selecciona un nodo del grafo.'}
-                  </p>
-                  {selected?.type === 'Lote' && selected.entityId &&
-                    <Link href={`/inventory/${selected.entityId}`}>Abrir ficha del lote</Link>}
-                  <p>{result.lots.length} lotes en el resultado · {result.graph.nodes.length} nodos visibles</p>
+                  {selected ? (
+                    <div style={{ display: 'grid', gap: 8, marginTop: 8 }}>
+                      <p><strong>{selected.label}</strong>{selected.type === 'Proceso' ? ' · Orden de producción' : ''}</p>
+                      {products[entityOf(selected)]
+                        ? <p data-muted>{products[entityOf(selected)]}</p> : null}
+                      <p data-muted>{selectedRelation}</p>
+                      {selected.type === 'Lote' && selected.entityId &&
+                        <Link href={`/inventory/${selected.entityId}`}>Abrir ficha del lote</Link>}
+                    </div>
+                  ) : (
+                    <p data-muted style={{ marginTop: 8 }}>{summary}</p>
+                  )}
+                  <p>{result.lots.length} {result.lots.length === 1 ? 'lote' : 'lotes'} en el resultado · {result.graph.nodes.length} nodos visibles</p>
                   <p data-muted className="critical-note">Un origen común es una hipótesis, no una causa. La dependencia productiva no demuestra contaminación.</p>
                   {result.metadata.warnings.map((warning) =>
                     <div className="warning-strip" key={warning.code} style={{ marginTop: 8 }}>{warning.message}</div>)}
