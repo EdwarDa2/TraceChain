@@ -73,30 +73,47 @@ export default function TraceabilityPage() {
       <PageHeader title="Trazabilidad" description="Sigue un lote desde sus ingredientes hasta los productos derivados." />
       <Panel tight>
         <form className="trace-toolbar" onSubmit={submit}>
-          <div className="mode-pills" role="group" aria-label="Modalidad de trazabilidad">
-            {MODES.map((item) => <button type="button" key={item.value}
-              aria-pressed={mode === item.value} data-active={mode === item.value} onClick={() => setMode(item.value)}>{item.label}</button>)}
+          <div className="trace-section">
+            <span className="trace-label">¿Qué quieres analizar?</span>
+            <div className="mode-pills" role="group" aria-label="Modalidad de trazabilidad">
+              {MODES.map((item) => <button type="button" key={item.value}
+                aria-pressed={mode === item.value} data-active={mode === item.value}
+                onClick={() => setMode(item.value)}>{item.label}</button>)}
+            </div>
           </div>
-          <LotSelect label="Lote origen" value={root} onChange={setRoot} />
-          {(mode === 'COMMON_ORIGINS' || mode === 'PATHS') &&
-            <LotSelect label="Segundo lote" value={target} onChange={setTarget} />}
-          {mode === 'COMMON_ORIGINS' && <>
-            {extra.map((id, i) => <div key={i}>
-              <LotSelect label={`Lote ${i + 3}`} value={id}
-                onChange={value => setExtra(extra.map((item, j) => j === i ? value : item))} />
-              <button className="button" type="button" onClick={() => setExtra(extra.filter((_, j) => j !== i))}>Quitar lote {i + 3}</button>
-            </div>)}
-            {extra.length < 3 && <button className="button" type="button" onClick={() => setExtra([...extra, ''])}>Añadir otro lote</button>}
-          </>}
-          {!valid && <span data-muted>Selecciona un lote distinto en cada campo.</span>}
-          <label className="field" style={{ minWidth: 110 }}>
-            <span>Máximo de niveles</span>
-            <input required type="number" title="Cada nivel representa una transformación del lote" min={1} max={20} value={depth}
-              onChange={(e) => setDepth(Number(e.target.value))} />
-          </label>
-          <button className="button button-primary" disabled={run.isPending || !valid} type="submit">
-            <Search size={14} aria-hidden /> Consultar
-          </button>
+          <div className="trace-section">
+            <span className="trace-label">Desde qué lote</span>
+            <div className="trace-fields">
+              <LotSelect label="Lote origen" value={root} onChange={setRoot} />
+              {(mode === 'COMMON_ORIGINS' || mode === 'PATHS') &&
+                <LotSelect label="Segundo lote" value={target} onChange={setTarget} />}
+              {mode === 'COMMON_ORIGINS' && extra.map((id, i) =>
+                <div className="trace-extra" key={i}>
+                  <LotSelect label={`Lote ${i + 3}`} value={id}
+                    onChange={value => setExtra(extra.map((item, j) => j === i ? value : item))} />
+                  <button className="button button-quiet" type="button"
+                    onClick={() => setExtra(extra.filter((_, j) => j !== i))}>Quitar lote {i + 3}</button>
+                </div>)}
+              {mode === 'COMMON_ORIGINS' && extra.length < 3 &&
+                <button className="button add-lot" type="button"
+                  onClick={() => setExtra([...extra, ''])}>+ Añadir otro lote</button>}
+              <div className="trace-actions">
+                <label className="field">
+                  <span>Profundidad (niveles)</span>
+                  <input required type="number" title="Cada nivel representa una transformación del lote"
+                    min={1} max={20} value={depth} aria-label="Máximo de niveles"
+                    onChange={(event) => setDepth(Number(event.target.value))} />
+                </label>
+                <button className="button button-primary" disabled={run.isPending || !valid} type="submit">
+                  <Search size={14} aria-hidden /> Consultar
+                </button>
+              </div>
+            </div>
+            <p className={`trace-hint${valid ? '' : ' trace-hint-attention'}`}>
+              {valid ? 'Cada nivel equivale a una transformación; la consulta distingue vacío, parcial y no disponible.'
+                : 'Selecciona un lote distinto en cada campo y pulsa Consultar.'}
+            </p>
+          </div>
         </form>
       </Panel>
 
